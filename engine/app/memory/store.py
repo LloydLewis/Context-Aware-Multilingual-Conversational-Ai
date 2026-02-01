@@ -10,13 +10,14 @@ class Turn:
 
 
 class ConversationStore:
-    def __init__(self, similarity_window: int = 5):
+    def __init__(self, similarity_window: int = 5, mode: str = "therapy"):
         self.turns: List[Turn] = []
         self.active_threads: List[str] = []
         self.last_agent: Optional[str] = None
         self.last_primary_intent: Optional[str] = None
         self.recent_agent_outputs: List[str] = []
         self.similarity_window = similarity_window
+        self.mode = mode
 
     def add_primary_turn(self, text: str, intent: str) -> None:
         turn = Turn(speaker="PRIMARY", text=text, role="primary")
@@ -40,18 +41,33 @@ class ConversationStore:
     def build_context(self, max_turns: int) -> str:
         recent_turns = self.turns[-max_turns:] if len(self.turns) > max_turns else self.turns
 
-        context_parts = ["THERAPY TRAINING SESSION:"]
-        context_parts.append("(PRIMARY = Patient, Agents = Student Therapists)")
-        context_parts.append("")
-        
-        for turn in recent_turns:
-            if turn.speaker == "PRIMARY":
-                context_parts.append(f"PATIENT: {turn.text}")
-            else:
-                context_parts.append(f"STUDENT {turn.speaker}: {turn.text}")
+        if self.mode == "interview":
+            context_parts = ["PROFESSIONAL INTERVIEW SESSION:"]
+            context_parts.append("(INTERVIEWEE = Candidate, INTERVIEWER = Professional Interviewer)")
+            context_parts.append("")
+            
+            for turn in recent_turns:
+                if turn.speaker == "PRIMARY":
+                    context_parts.append(f"INTERVIEWEE: {turn.text}")
+                else:
+                    context_parts.append(f"INTERVIEWER: {turn.text}")
+        else:
+            # Therapy mode (original)
+            context_parts = ["THERAPY TRAINING SESSION:"]
+            context_parts.append("(PRIMARY = Patient, Agents = Student Therapists)")
+            context_parts.append("")
+            
+            for turn in recent_turns:
+                if turn.speaker == "PRIMARY":
+                    context_parts.append(f"PATIENT: {turn.text}")
+                else:
+                    context_parts.append(f"STUDENT {turn.speaker}: {turn.text}")
 
         if not recent_turns:
-            context_parts.append("(Session just started)")
+            if self.mode == "interview":
+                context_parts.append("(Interview just started)")
+            else:
+                context_parts.append("(Session just started)")
 
         return "\n".join(context_parts)
 

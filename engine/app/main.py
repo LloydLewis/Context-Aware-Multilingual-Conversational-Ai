@@ -40,7 +40,10 @@ def main():
     llm_manager = LLMManager(config)
     print(f"✓ Using {llm_manager.get_client_name()} for question generation")
 
-    memory = ConversationStore(similarity_window=config.similarity_window)
+    memory = ConversationStore(
+        similarity_window=config.similarity_window,
+        mode="interview" if config.interview_mode else "therapy"
+    )
     thread_inferencer = ThreadInferencer(
         update_interval=config.thread_update_interval
     )
@@ -50,11 +53,14 @@ def main():
     
     agents = []
     for i in range(actual_num_agents):
-        if config.single_person_mode:
+        if config.single_person_mode or config.interview_mode:
             agent_name = "Interviewer"
         else:
             agent_name = f"Student_{i + 1}"
-        agent = Agent(name=agent_name, flan_client=llm_manager)
+        
+        # Pass the mode to the agent
+        mode = "interview" if config.interview_mode else "therapy"
+        agent = Agent(name=agent_name, flan_client=llm_manager, mode=mode)
         agents.append(agent)
 
     orchestrator = Orchestrator(
@@ -70,7 +76,12 @@ def main():
     recorder = AudioRecorder(config)
 
     print("\n" + "=" * 50)
-    if config.single_person_mode:
+    if config.interview_mode:
+        print("PROFESSIONAL INTERVIEW MODE")
+        print("=" * 50)
+        print("You are the INTERVIEWEE. Answer questions about your background and experience.")
+        print("The interviewer will guide you through structured topics.")
+    elif config.single_person_mode:
         print("SINGLE PERSON INTERVIEW MODE")
         print("=" * 50)
         print("One interviewer will interact with you.")
@@ -81,6 +92,11 @@ def main():
         print("Student therapists will ask questions to learn.")
     print("Press Ctrl+C to exit.")
     print("=" * 50 + "\n")
+
+    # Start interview mode with opening question if enabled
+    if config.interview_mode:
+        opening_question = orchestrator.start_interview()
+        print(f"[INTERVIEWER]: {opening_question}\n")
 
     try:
         while True:
@@ -94,10 +110,17 @@ def main():
                     os.remove(wav_path)
             if is_trivial(transcript):
                 continue
-            print(f"[PATIENT]: {transcript}")
+            
+            # Display appropriate label based on mode
+            if config.interview_mode:
+                print(f"[INTERVIEWEE]: {transcript}")
+            else:
+                print(f"[PATIENT]: {transcript}")
+            
             orchestrator.run_interaction(transcript, detected_language)
     except KeyboardInterrupt:
         print("\n\nShutting down...")
+        print("Real-time video generation mode - no batch processing needed")
     finally:
         recorder.cleanup()
         print("Goodbye.")

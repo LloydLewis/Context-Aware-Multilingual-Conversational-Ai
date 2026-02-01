@@ -8,7 +8,9 @@ class Config:
     whisper_model: str = "tiny"
     num_agents: int = 3
     single_person_mode: bool = False
-    silence_threshold: float = 200.0
+    interview_mode: bool = False  # Toggle between therapy and interview modes
+    max_exchanges_per_topic: int = 3  # For interview mode topic progression
+    silence_threshold: float = 5.0
     silence_duration: float = 1.25
     sample_rate: int = 16000
     channels: int = 1
@@ -21,6 +23,7 @@ class Config:
     debug: bool = False
     device: str = "cuda" if torch.cuda.is_available() else "cpu"
     enable_tts: bool = True
+    enable_realtime_video: bool = True  # Enable real-time Wav2Lip video generation
     elevenlabs_api_key: str = os.getenv("ELEVENLABS_API_KEY", "")
     elevenlabs_voice_id: str = os.getenv("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM")
     tts_timeout: float = 10.0

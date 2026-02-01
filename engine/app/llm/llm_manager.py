@@ -30,7 +30,17 @@ class LLMManager:
         self.client = FlanClient(self.config)
         self.client_name = "FLAN-T5"
     
-    def generate(self, prompt: str, max_new_tokens: int = 128, temperature: float = 0.7) -> str:
+    def generate(self, prompt: str, max_new_tokens: int = 128, temperature: float = 0.7, system_prompt: str = None) -> str:
+        # Check if the client supports system_prompt parameter
+        if system_prompt and hasattr(self.client, 'generate'):
+            import inspect
+            try:
+                sig = inspect.signature(self.client.generate)
+                if 'system_prompt' in sig.parameters:
+                    return self.client.generate(prompt, max_new_tokens, temperature, system_prompt)
+            except Exception:
+                pass  # Fall back to regular generation
+        
         return self.client.generate(prompt, max_new_tokens, temperature)
     
     def get_client_name(self) -> str:

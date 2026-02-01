@@ -5,10 +5,15 @@ from app.config import Config
 class WhisperASR:
     def __init__(self, config: Config):
         self.config = config
-        compute_type = "float16" if config.device == "cuda" else "int8"
+        # Force CPU usage to avoid CUDA library issues
+        device = "cpu"
+        compute_type = "int8"
+        
+        print(f"🎧 Initializing Whisper with device: {device}, compute_type: {compute_type}")
+        
         self.model = WhisperModel(
             config.whisper_model,
-            device=config.device,
+            device=device,
             compute_type=compute_type
         )
 
